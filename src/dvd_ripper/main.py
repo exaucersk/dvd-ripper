@@ -117,9 +117,10 @@ def rip_titles(
         if not check_disk_space(save_path, disc_count=disc_count):
             sys.exit(1)
 
-        current_ep = start_ep
+        next_ep = start_ep if is_movie else start_ep + len(titles)
 
-        for title in titles:
+        for title_index, title in enumerate(titles):
+            current_ep = start_ep + title_index
             print(f"\nRipping Title {title}...")
 
             existing_files = set(save_path.glob("*.mkv"))
@@ -167,13 +168,10 @@ def rip_titles(
                         print(f"✅ Successfully ripped movie: {new_filename}")
                     else:
                         print(f"✅ Successfully ripped episode: {new_filename}")
-                        current_ep += 1
             elif len(new_files) > 1:
                 print(
                     f"⚠️ Warning: Multiple new files appeared for Title {title}. Skipping rename to prevent data loss."
                 )
-                if not is_movie:
-                    current_ep += 1
             else:
                 print(
                     f"❌ Error: Makemkvcon reported success, but no new MKV file was found for Title {title}."
@@ -194,7 +192,7 @@ def rip_titles(
         except Exception as e:
             print(f"Notification sound failed: {e}")
 
-        return current_ep
+        return next_ep
 
 
 def wait_for_disc(device: str = "disc:0", timeout: int = 120, interval: int = 3) -> bool:

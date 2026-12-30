@@ -79,6 +79,7 @@ Behavior
 - After each disc is processed the tool ejects the disc and plays `src/dvd_ripper/ressources/bell.mp3`.
 - TV mode supports multi-disc sets. Between discs, the tool polls for the next disc (waiting up to 2 minutes) instead of using a blind sleep delay.
 - **Overwrite protection**: If a target filename already exists, the tool skips the rename to prevent data loss.
+- **Episode assignments**: Each selected TV title receives a fixed episode number in scan order. Failed rips or existing target files leave that assignment reserved; later titles and the next disc retain their intended episode numbers.
 - **Partial file cleanup**: On a failed rip or cancelled operation (Ctrl+C), any partially written files are automatically removed.
 - Movie mode assumes single disc only.
 
