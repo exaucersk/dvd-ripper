@@ -179,11 +179,13 @@ def test_ctrl_c_removes_the_partial_file(tools, tmp_path):
     folder = tmp_path / "Videos/Show/01"
     folder.mkdir(parents=True)
     (folder / "other.mkv").write_text("keep")
-    # Check the space first, so that a full disk is not mistaken for a bug
-    if core.free_space(tmp_path) < 9 * 1024**3:
-        pytest.skip("needs 9 GB of free space")
+    code = (
+        "from dvd_ripper import main;"
+        "main.check_disk_space = lambda *args, **kwargs: True;"  # not the topic here
+        "main.main()"
+    )
     process = subprocess.Popen(
-        [sys.executable, "-m", "dvd_ripper.main", "-S", "Show", "-s", "1", "-d", "1"],
+        [sys.executable, "-c", code, "-S", "Show", "-s", "1", "-d", "1"],
         env={**os.environ, "HOME": str(tmp_path), "FAKE_HANG": "1"},
         stdout=subprocess.PIPE, text=True,
     )

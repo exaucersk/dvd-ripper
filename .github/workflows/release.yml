@@ -54,22 +54,29 @@ jobs:
         with:
           enable-cache: false
       - run: uv build
-      - name: Attach the package and install instructions
+      - run: packaging/build-appimage.sh
+      - name: Attach the packages and install instructions
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           wheel=$(basename dist/*.whl)
+          appimage=DVD_Ripper-x86_64.AppImage
+          downloads=${{ github.server_url }}/${{ github.repository }}/releases/download/$TAG
           gh release view "$TAG" --json body --jq .body > notes.md
           cat >> notes.md <<END
 
           ## Install
 
-          Needs Linux, [MakeMKV](https://www.makemkv.com/) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+          Both variants need Linux and [MakeMKV](https://www.makemkv.com/).
+
+          **AppImage:** Download [$appimage]($downloads/$appimage), allow it to run in its file properties, and double-click it. It needs a 64-bit PC and Ubuntu 22.04, Debian 12 or newer.
+
+          **With [uv](https://docs.astral.sh/uv/getting-started/installation/):**
 
           \`\`\`bash
-          uv tool install --force ${{ github.server_url }}/${{ github.repository }}/releases/download/$TAG/$wheel
+          uv tool install --force $downloads/$wheel
           dvd-ripper --install-menu-entry
           \`\`\`
           END
-          gh release upload "$TAG" dist/*.whl dist/*.tar.gz --clobber
+          gh release upload "$TAG" "dist/$appimage" dist/*.whl dist/*.tar.gz --clobber
           gh release edit "$TAG" --notes-file notes.md

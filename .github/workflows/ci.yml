@@ -36,6 +36,17 @@ jobs:
         run: |
           uv build
           uvx --from dist/*.whl dvd-ripper --version
+      - name: Build and try the AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1 # works without FUSE
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          packaging/build-appimage.sh
+          dist/DVD_Ripper-x86_64.AppImage --version
+          # The window stays open, so the time limit (124) is the good result
+          code=0
+          timeout 10 dist/DVD_Ripper-x86_64.AppImage || code=$?
+          [ "$code" -eq 124 ]
 
   audit:
     runs-on: ubuntu-latest

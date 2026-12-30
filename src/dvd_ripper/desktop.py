@@ -3,6 +3,7 @@
 import os
 import re
 import shutil
+import sys
 from pathlib import Path
 
 ICON = Path(__file__).resolve().parent / "ressources" / "icon.svg"
@@ -22,6 +23,16 @@ Categories=AudioVideo;Video;
 Keywords=DVD;MakeMKV;MKV;Rip;
 StartupWMClass=dvd-ripper
 """
+
+
+def current_program() -> Path:
+    """The file that starts this program, for use in the menu entry."""
+    appimage, mount = os.environ.get("APPIMAGE"), os.environ.get("APPDIR")
+    # Programs started from another AppImage inherit its variables, so check
+    # that this Python really runs from the mounted image.
+    if appimage and mount and Path(sys.prefix).is_relative_to(mount):
+        return Path(appimage)
+    return Path(sys.argv[0]).absolute()
 
 
 def _quote(path: Path) -> str:

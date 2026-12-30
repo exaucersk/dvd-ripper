@@ -24,6 +24,23 @@ The Python packages (PySide6 for the GUI, playsound3 for the sound) are installe
 Installation
 ------------
 
+### AppImage
+
+The easiest way. It contains Python and Qt, so only MakeMKV has to be installed.
+
+1. Install MakeMKV, from the official site or the packages of your distribution.
+2. Download [DVD_Ripper-x86_64.AppImage](https://github.com/exaucersk/dvd-ripper/releases/latest/download/DVD_Ripper-x86_64.AppImage) and put it where you want to keep it.
+3. Allow it to run, in its file properties or with `chmod +x DVD_Ripper-x86_64.AppImage`, and double-click it.
+4. Optionally add it to your application menu. Repeat this if you move the file:
+
+   ```bash
+   ./DVD_Ripper-x86_64.AppImage --install-menu-entry
+   ```
+
+It runs on 64-bit PCs with Ubuntu 22.04, Debian 12 or newer. The command line works too, just use the file instead of `dvd-ripper`. To update, replace the file with the one from the latest release.
+
+### With uv
+
 1. Ensure `makemkvcon` is installed and available on your PATH. On most Linux distributions you can install MakeMKV from the official site or packaged repos.
 2. Ensure you have `uv` installed. You can install it via:
 
@@ -75,7 +92,7 @@ Run `dvd-ripper` without arguments. To choose the source yourself, add only `-D`
 
 - Episodes that already exist are skipped (shown with a dash in the checkbox) and keep their number, even if their episode title differs.
 - If a title fails, the others continue and the disc stays in the drive. Click **Rip** again to retry only the failed ones. You can also take the disc out to clean it first.
-- On KDE Plasma, the taskbar icon shows the overall progress. This needs the menu entry from step 4 of the installation.
+- On KDE Plasma, the taskbar icon shows the overall progress. This needs the menu entry from the installation.
 - With an episode title, files are named `{Series} - S{season}E{episode:02d} - {Episode title}.mkv`.
 - The output folder, the length limits for the preselection, and the drive are remembered. These settings only affect the GUI.
 
@@ -138,6 +155,7 @@ Project files
 - pyproject.toml — project metadata and dependency declaration
 - src/dvd_ripper/ressources/bell.mp3 — notification sound played after ripping a disc
 - src/dvd_ripper/ressources/icon.svg — application icon
+- packaging/build-appimage.sh — builds the AppImage
 - tests/ — automated tests with a simulated `makemkvcon`; run them with `uv run pytest tests`
 
 License
@@ -156,7 +174,7 @@ uv run pytest tests
 
 The tests simulate MakeMKV, so they need neither a drive nor a disc.
 
-Releases are created by [release-please](https://github.com/googleapis/release-please). Start commit messages with `fix:` or `feat:` ([Conventional Commits](https://www.conventionalcommits.org/)). They determine the next version and the changelog, which are collected in a release PR. Merging that PR publishes the release with the package attached.
+Releases are created by [release-please](https://github.com/googleapis/release-please). Start commit messages with `fix:` or `feat:` ([Conventional Commits](https://www.conventionalcommits.org/)). They determine the next version and the changelog, which are collected in a release PR. Merging that PR publishes the release with the packages attached.
 
 TODO: Allow Choosing Optical Drive
 ---------------------------------

@@ -12,7 +12,7 @@ from playsound3 import playsound
 
 from dvd_ripper import core
 from dvd_ripper.core import MOVIE_RANGE, TV_RANGE, sanitize_name
-from dvd_ripper.desktop import install_menu_entry
+from dvd_ripper.desktop import current_program, install_menu_entry
 
 
 __version__ = importlib.metadata.version("dvd_ripper")
@@ -255,7 +255,7 @@ def run_cli():
         sys.exit(2)
 
     if args.install_menu_entry:
-        entry = install_menu_entry(Path(sys.argv[0]).absolute())
+        entry = install_menu_entry(current_program())
         print(f"✅ Added DVD Ripper to the application menu: {entry}")
         return
 
