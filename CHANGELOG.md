@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/exaucersk/dvd-ripper/compare/v0.3.0...v0.3.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* make the notification sound loud enough to notice ([#18](https://github.com/exaucersk/dvd-ripper/issues/18)) ([008e647](https://github.com/exaucersk/dvd-ripper/commit/008e647fda28c46cbf6b939d67569cfa9ccf82cf))
+
 ## [0.3.0](https://github.com/exaucersk/dvd-ripper/compare/0.2.0...v0.3.0) (2026-12-30)
 
 
