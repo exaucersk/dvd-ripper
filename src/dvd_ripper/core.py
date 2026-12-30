@@ -27,6 +27,8 @@ _ROUTINE_MESSAGES = {1005, 3007, 3025, 3028, 5010, 5011, 5014, 5036, 5042}
 _CDROM_DRIVE_STATUS = 0x5326
 DRIVE_DISC_OK = 4
 
+BLOCK_DEVICES = Path("/sys/class/block")
+
 
 @dataclass
 class Title:
@@ -192,7 +194,7 @@ def error_text(output: str) -> str:
 def list_drives() -> list[tuple[str, str]]:
     """Return (device path, readable name) for every optical drive."""
     drives = []
-    for block in sorted(Path("/sys/class/block").glob("sr*")):
+    for block in sorted(BLOCK_DEVICES.glob("sr*")):
         parts = []
         for name in ("vendor", "model"):
             try:

@@ -7,7 +7,10 @@ import time
 from pathlib import Path
 
 args = [arg for arg in sys.argv[1:] if not arg.startswith("-")]
-minimum = next(int(a.split("=")[1]) for a in sys.argv if a.startswith("--minlength="))
+minimum = 120  # the default of the real program
+for arg in sys.argv:
+    if arg.startswith("--minlength="):
+        minimum = int(arg.split("=")[1])
 label = os.environ.get("FAKE_LABEL", "SHOW_D1")
 lengths = [int(n) for n in os.environ.get("FAKE_LENGTHS", "120,3870,1260,1290,1320").split(",")]
 # Like the real program, number only the titles that are long enough.
@@ -18,14 +21,14 @@ def out(line):
     print(line, flush=True)
 
 
+out('DRV:0,2,999,1,"DVD-RW","SHOW","/dev/sr7"')
 if args[0] == "info":
     out('MSG:1005,0,1,"MakeMKV gestartet","%1 gestartet","MakeMKV"')
-    out('DRV:0,2,999,1,"DVD-RW","SHOW","/dev/sr7"')
     if label == "BROKEN":
         out('MSG:2003,0,3,"Lesefehler","%1","x"')
         out('MSG:5010,0,0,"Das Öffnen der Disk schlug fehl","x"')
         out("TCOUNT:0")
-        sys.exit(1)
+        sys.exit(0)
     out('CINFO:1,6206,"DVD"')
     out(f'CINFO:2,0,"{label}"')
     for i, (source, seconds) in enumerate(titles):

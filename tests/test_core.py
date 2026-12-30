@@ -140,3 +140,44 @@ def test_finished_rip_never_replaces_a_file(tmp_path):
     target.write_text("old")
     assert core.move_into_place(source, target).name == "a (2).mkv"
     assert target.read_text() == "old"
+
+
+def test_error_text_prefers_the_cause():
+    output = (
+        'MSG:1005,0,1,"gestartet","x"\nMSG:2003,0,1,"Lesefehler","x"\n'
+        'MSG:5010,0,0,"Öffnen schlug fehl","x"'
+    )
+    assert core.error_text(output) == "Lesefehler"
+    assert core.error_text("") == ""
+
+
+def test_list_drives(tmp_path, monkeypatch):
+    device = tmp_path / "sr0" / "device"
+    device.mkdir(parents=True)
+    (device / "vendor").write_text("ASUS    \n")
+    (device / "model").write_text("SDRW\n")
+    (tmp_path / "sr1").mkdir()
+    (tmp_path / "sda").mkdir()
+    monkeypatch.setattr(core, "BLOCK_DEVICES", tmp_path)
+    assert core.list_drives() == [
+        ("/dev/sr0", "ASUS SDRW (/dev/sr0)"),
+        ("/dev/sr1", "(/dev/sr1)"),
+    ]
+
+
+def test_drive_status_of_unusable_device(tmp_path):
+    assert core.drive_status(str(tmp_path / "missing")) == 0
+    (tmp_path / "file").touch()
+    assert core.drive_status(str(tmp_path / "file")) == 0
+
+
+def test_free_space_of_missing_folder(tmp_path):
+    assert core.free_space(tmp_path / "not" / "there") > 0
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [("AC/DC", "ACDC"), ("..", "untitled"), (" Wait... ", "Wait"), ("a\0b\\c", "abc")],
+)
+def test_sanitize_name(name, expected):
+    assert core.sanitize_name(name) == expected
