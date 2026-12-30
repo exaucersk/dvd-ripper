@@ -55,9 +55,10 @@ site=$app/python/lib/python$python_version/site-packages
 qt=$site/PySide6
 rm -rf "$qt"/Qt/{qml,translations,metatypes,libexec} "$qt"/{include,typesystems,scripts,glue,doc}
 rm -f "$qt"/*.pyi "$qt"/{assistant,balsam,balsamui,designer,linguist,lrelease,lupdate,qmlformat,qmllint,qmlls,svgtoqml}
-rm -f "$qt"/Qt{Designer,Help,Qml,Quick,Sql,Test,UiTools}*.so
+rm -f "$qt"/Qt{Designer,Help,Labs,Qml,Quick,Sql,Test,UiTools}*.so "$qt"/libpyside6qml*
 rm -f "$qt"/Qt/lib/libQt6{Designer,Help,Labs,Lottie,Qml,Quick,Sql,Test,UiTools,WaylandCompositor,WaylandEglCompositor}*
 rm -rf "$qt"/Qt/plugins/{designer,egldeviceintegrations,qmllint,qmlls,qmltooling,sqldrivers,vectorimageformats,wayland-graphics-integration-server}
+rm -f "$qt"/Qt/plugins/{imageformats/libqpdf,platforminputcontexts/libqtvirtualkeyboardplugin}.so
 rm -f "$qt"/Qt/plugins/platforms/libq{eglfs,linuxfb,minimalegl,vkkhrdisplay,vnc}.so "$qt"/Qt/lib/libQt6Egl*
 rm -rf "$app"/python/{include,share} "$app"/python/lib/{tcl,tk,itcl,thread,pkgconfig}*
 rm -rf "$app"/python/lib/python"$python_version"/{ensurepip,idlelib,tkinter,turtledemo,test,config-*}
@@ -80,8 +81,10 @@ cp -R "$work/xcb/usr/share/doc" "$app/licenses"
 
 # Fail here instead of on the computers of users
 binaries=$(find "$app" -type f \( -name '*.so' -o -name '*.so.*' \))
-missing=$(xargs ldd <<<"$binaries" 2>/dev/null | grep -E 'libQt6.*not found' | sort -u || true)
-[ -z "$missing" ] || { echo "Removed too much: $missing" >&2; exit 1; }
+# (ldd would also accept Qt libraries installed on this computer)
+for lib in $(xargs objdump -p <<<"$binaries" 2>/dev/null | awk '/NEEDED +libQt6/ {print $2}' | sort -u); do
+  [ -e "$qt/Qt/lib/$lib" ] || { echo "Removed too much: $lib is still needed" >&2; exit 1; }
+done
 glibc=$(xargs objdump -T <<<"$binaries" 2>/dev/null | grep -oE 'GLIBC_[0-9.]+' | cut -d_ -f2 | sort -Vu | tail -1)
 if [ "$(printf '%s\n' "$glibc" "$max_glibc" | sort -V | tail -1)" != "$max_glibc" ]; then
   echo "Needs glibc $glibc, but only $max_glibc is allowed" >&2
