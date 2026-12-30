@@ -44,6 +44,14 @@ Installation
 
 This will automatically create an isolated environment and place the `dvd-ripper` command in your PATH.
 
+4. Optionally add the GUI to your application menu:
+
+   ```bash
+   dvd-ripper --install-menu-entry
+   ```
+
+   To remove it again, delete `dvd-ripper.desktop` in `~/.local/share/applications/` and `dvd-ripper.svg` in `~/.local/share/icons/hicolor/scalable/apps/`.
+
 Usage
 -----
 
@@ -84,6 +92,7 @@ Options
 - -M, --movie-name: Movie name (required for movie mode)
 - -y, --year: Movie year (optional, for disambiguation)
 - -D, --device: MakeMKV device spec (e.g. `disc:0`, `disc:1`, `/dev/sr0`, `iso:/path/to/disc.iso`). Default: `disc:0`
+- --install-menu-entry: Add the GUI to the application menu and exit
 - -h: Show usage and exit (exits with code 2)
 
 Command line behavior
@@ -114,6 +123,7 @@ Project files
 
 - src/dvd_ripper/core.py — logic shared by GUI and command line: MakeMKV commands and output, episode planning, file names
 - src/dvd_ripper/gui.py — desktop window (PySide6)
+- src/dvd_ripper/desktop.py — creates the application menu entry
 - src/dvd_ripper/main.py — command line, opens the GUI when started without arguments
 - pyproject.toml — project metadata and dependency declaration
 - src/dvd_ripper/ressources/bell.mp3 — notification sound played after ripping a disc

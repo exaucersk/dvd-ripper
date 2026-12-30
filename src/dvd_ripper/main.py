@@ -12,6 +12,7 @@ from playsound3 import playsound
 
 from dvd_ripper import core
 from dvd_ripper.core import MOVIE_RANGE, TV_RANGE, sanitize_name
+from dvd_ripper.desktop import install_menu_entry
 
 
 __version__ = importlib.metadata.version("dvd_ripper")
@@ -207,7 +208,7 @@ def run_cli():
     # Set up the argument parser with a custom usage string
     parser = argparse.ArgumentParser(
         prog="dvd_ripper",
-        usage="%(prog)s [-S Series Name] [-s Season] [-d Total Disc number] [-e Start episode] [-m] [-M Movie Name] [-y Year] [-D Device] [-h help] [-v version]",
+        usage="%(prog)s [-S Series Name] [-s Season] [-d Total Disc number] [-e Start episode] [-m] [-M Movie Name] [-y Year] [-D Device] [--install-menu-entry] [-h help] [-v version]",
         add_help=False,
     )
 
@@ -240,6 +241,11 @@ def run_cli():
         "-v", "--version", action="version", version=f"%(prog)s {__version__}"
     )
 
+    parser.add_argument(
+        "--install-menu-entry", action="store_true",
+        help="Add the GUI to the application menu and exit",
+    )
+
     # Parse the arguments from the command line
     args = parser.parse_args()
 
@@ -247,6 +253,11 @@ def run_cli():
     if args.help:
         parser.print_usage()
         sys.exit(2)
+
+    if args.install_menu_entry:
+        entry = install_menu_entry(Path(sys.argv[0]).absolute())
+        print(f"✅ Added DVD Ripper to the application menu: {entry}")
+        return
 
     # Without anything to rip, open the GUI
     if args.start_episode == 1 and all(
