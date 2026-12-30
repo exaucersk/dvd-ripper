@@ -1,7 +1,7 @@
 dvd-ripper
 ==========
 
-Small utility to batch-rip DVD discs (MakeMKV) and name output files as TV show episodes or movies.
+Small utility to batch-rip DVD discs (MakeMKV) and name output files as TV show episodes or movies. Use it through its desktop window or from the command line.
 
 Summary
 -------
@@ -13,7 +13,10 @@ Requirements
 
 - Python 3.14+
 - MakeMKV (provides the `makemkvcon` CLI)
-- playsound3 (packaged in the project virtualenv)
+- `eject`
+- mpv (optional, for previewing titles in the GUI; copy-protected DVDs also need libdvdcss)
+
+The Python packages (PySide6 for the GUI, playsound3 for the sound) are installed automatically.
 
 Installation
 ------------
@@ -44,7 +47,21 @@ This will automatically create an isolated environment and place the `dvd-ripper
 Usage
 -----
 
-Run the tool from your terminal. Examples:
+**GUI:**
+
+Run `dvd-ripper` without arguments. To choose the source yourself, add only `-D`, e.g. `dvd-ripper -D /dev/sr1` or `dvd-ripper -D iso:/path/to/disc.iso`.
+
+1. Insert a disc. It is scanned automatically.
+2. Enter the show, season and first episode, or the movie and year.
+3. Check the title list. Titles of the expected length are preselected; "Play all" titles and duplicates are marked. Change the selection, episode numbers and episode titles as needed. **Preview in mpv** plays the selected title from the disc.
+4. Click **Rip**. When everything succeeded, the disc is ejected. Insert the next one and the numbering continues.
+
+- Episodes that already exist are skipped (shown with a dash in the checkbox) and keep their number, even if their episode title differs.
+- If a title fails, the others continue and the disc stays in the drive. Click **Rip** again to retry only the failed ones. You can also take the disc out to clean it first.
+- With an episode title, files are named `{Series} - S{season}E{episode:02d} - {Episode title}.mkv`.
+- The output folder, the length limits for the preselection, and the drive are remembered. These settings only affect the GUI.
+
+**Command line** examples:
 
 **TV Series Mode:**
 ```bash
@@ -66,17 +83,17 @@ Options
 - -m, --movie: Enable movie mode
 - -M, --movie-name: Movie name (required for movie mode)
 - -y, --year: Movie year (optional, for disambiguation)
-- -D, --device: MakeMKV device spec (e.g. `disc:0`, `disc:1`, `/dev/sr0`). Default: `disc:0`
+- -D, --device: MakeMKV device spec (e.g. `disc:0`, `disc:1`, `/dev/sr0`, `iso:/path/to/disc.iso`). Default: `disc:0`
 - -h: Show usage and exit (exits with code 2)
 
-Behavior
+Command line behavior
 
 - **Disk space check**: Before ripping, the tool verifies at least 9 GB per disc is free at the save path. If insufficient, it exits with an error.
 - **Name sanitization**: Series and movie names are cleaned of invalid characters (slashes, null bytes, leading/trailing dots and spaces) to prevent filesystem issues.
 - **Input validation**: Season, total discs, and year are validated for reasonable ranges before processing.
 - **TV Mode**: Calls `makemkvcon -r info {device}` to list titles and their durations. Titles with durations between 15 and 25 minutes are considered episodes and ripped. Files are saved under `~/Videos/{Series}/{Season}/` and renamed to the pattern: `{Series} - S{season}E{episode:02d}.mkv`.
 - **Movie Mode**: Calls `makemkvcon -r info {device}` to list titles and their durations. Titles with durations between 60 and 180 minutes are considered movies and ripped. Files are saved under `~/Videos/Movies/{Movie Name}/` and renamed to the pattern: `{Movie Name} ({Year}).mkv` or `{Movie Name}.mkv` if no year is provided.
-- After each disc is processed the tool ejects the disc and plays `src/dvd_ripper/ressources/bell.mp3`.
+- After each disc is processed the tool ejects the disc from the drive it used and plays `src/dvd_ripper/ressources/bell.mp3`.
 - TV mode supports multi-disc sets. Between discs, the tool polls for the next disc (waiting up to 2 minutes) instead of using a blind sleep delay.
 - **Overwrite protection**: If a target filename already exists, the tool skips the rename to prevent data loss.
 - **Episode assignments**: Each selected TV title receives a fixed episode number in scan order. Failed rips or existing target files leave that assignment reserved; later titles and the next disc retain their intended episode numbers.
@@ -95,10 +112,12 @@ Notes & Caveats
 Project files
 -------------
 
-- src/dvd_ripper/main.py — main script containing the logic for scanning and ripping
+- src/dvd_ripper/core.py — logic shared by GUI and command line: MakeMKV commands and output, episode planning, file names
+- src/dvd_ripper/gui.py — desktop window (PySide6)
+- src/dvd_ripper/main.py — command line, opens the GUI when started without arguments
 - pyproject.toml — project metadata and dependency declaration
 - src/dvd_ripper/ressources/bell.mp3 — notification sound played after ripping a disc
-- testing/soundtesting.py — tiny test script to verify the bell sound
+- tests/ — automated tests with a simulated `makemkvcon`; run them with `uv run pytest tests`
 
 License
 -------
@@ -108,7 +127,7 @@ This project is licensed under the MIT License — see the LICENSE file for deta
 Contributing
 ------------
 
-Open an issue or edit the repository and submit a PR. Small improvements to make the tool safer (configurable output path, better error handling, and unit tests) are recommended.
+Open an issue or edit the repository and submit a PR. Small improvements to make the tool safer (configurable output path for the command line, better error handling) are recommended.
 
 TODO: Allow Choosing Optical Drive
 ---------------------------------

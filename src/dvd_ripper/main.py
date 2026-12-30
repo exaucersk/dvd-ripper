@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 
+import os
 import sys
 import time
-import re
 import shutil
 from pathlib import Path
 import argparse
@@ -10,18 +10,14 @@ import subprocess
 import importlib.metadata
 from playsound3 import playsound
 
+from dvd_ripper import core
+from dvd_ripper.core import MOVIE_RANGE, TV_RANGE, sanitize_name
+
 
 __version__ = importlib.metadata.version("dvd_ripper")
 
 _rip_save_path: Path | None = None
 _rip_existing_files: set[Path] | None = None
-
-
-def sanitize_name(name: str) -> str:
-    name = name.replace("/", "").replace("\\", "").replace("\x00", "")
-    name = re.sub(r"\.{2,}", "", name)
-    name = name.strip(". ")
-    return name or "untitled"
 
 
 def check_disk_space(path: Path, *, disc_count: int = 1) -> bool:
@@ -40,49 +36,34 @@ def check_disk_space(path: Path, *, disc_count: int = 1) -> bool:
 
 
 def get_valid_titles(
-    min_length: int = 15,
-    max_length: int = 25,
+    min_length: int = TV_RANGE[0],
+    max_length: int = TV_RANGE[1],
     is_movie: bool = False,
     device: str = "disc:0",
 ):
     print("Scanning disc for titles...")
 
     if is_movie:
-        min_length = 60 * 60
-        max_length = 180 * 60
-    else:
-        min_length = min_length * 60
-        max_length = max_length * 60
+        min_length, max_length = MOVIE_RANGE
+    min_length *= 60
+    max_length *= 60
 
-    command = ["makemkvcon", "-r", "info", device, f"--minlength={min_length}"]
+    command = core.scan_command(device, min_length)
     result = subprocess.run(command, capture_output=True, text=True)
 
-    if result.returncode != 0:
-        print(f"❌ Failed to scan disc: {result.stderr.strip()}")
+    if core.scan_failed(result.returncode, result.stdout):
+        details = (
+            core.error_text(result.stdout) or result.stderr.strip() or "No readable disc"
+        )
+        print(f"❌ Failed to scan disc: {details}")
         sys.exit(1)
 
     valid_titles = []
 
-    # MakeMKV robot output formats title lengths like this:
-    # TINFO:0,9,0,"1:20:30" (Title 0, attribute 9 is duration, value is 1:20:30)
-    # We use regex to hunt for these specific lines
-    pattern2 = r'TINFO:(\d+),9,0,"(\d+):(\d+):(\d+)"'
-
-    for line in result.stdout.splitlines():
-        match = re.search(pattern2, line)
-        if match:
-            title_id = match.group(1)
-            hours = int(match.group(2))
-            minutes = int(match.group(3))
-            seconds = int(match.group(4))
-
-            # Convert the timestamp into total seconds
-            total_seconds = (hours * 3600) + (minutes * 60) + seconds
-
-            # Check if it falls within our custom min/max range
-            if min_length <= total_seconds <= max_length:
-                valid_titles.append(title_id)
-                print(f"Found valid Title {title_id} ({total_seconds} seconds)")
+    for title in core.parse_disc(result.stdout).titles:
+        if min_length <= title.seconds <= max_length:
+            valid_titles.append(str(title.id))
+            print(f"Found valid Title {title.id} ({title.seconds} seconds)")
     return valid_titles
 
 
@@ -96,28 +77,31 @@ def rip_titles(
     year: str | None = None,
     is_movie: bool = False,
     device: str = "disc:0",
+    min_length: int | None = None,
 ):
+    """Rip titles. min_length (minutes) must match the scan that found them."""
+    if min_length is None:
+        min_length = (MOVIE_RANGE if is_movie else TV_RANGE)[0]
+
     if not titles:
         print("No titles found matching the length requirements.")
         return start_ep
     else:
-        home_path = Path.home()
+        base_path = Path.home() / "Videos"
 
         if is_movie:
-            movie_folder = movie_name
-            if year:
-                movie_folder = f"{movie_name} ({year})"
-            save_path = (home_path / "Videos" / "Movies" / movie_folder).absolute()
+            save_path = core.movie_folder(base_path, movie_name, year).absolute()
         else:
-            save_path = (home_path / "Videos" / series_name / season).absolute()
+            save_path = core.tv_folder(base_path, series_name, season).absolute()
 
         save_path.mkdir(parents=True, exist_ok=True)
 
-        disc_count = 1 if is_movie else len(titles)
-        if not check_disk_space(save_path, disc_count=disc_count):
+        if not check_disk_space(save_path):
             sys.exit(1)
 
         next_ep = start_ep if is_movie else start_ep + len(titles)
+
+        output = ""
 
         for title_index, title in enumerate(titles):
             current_ep = start_ep + title_index
@@ -129,17 +113,18 @@ def rip_titles(
             _rip_save_path = save_path
             _rip_existing_files = existing_files
 
-            rip_command = ["makemkvcon", "mkv", device, str(title), str(save_path)]
+            rip_command = core.rip_command(device, title, save_path, min_length * 60)
             result = subprocess.run(rip_command, capture_output=True, text=True)
+            output = result.stdout or ""
 
             _rip_save_path = None
             _rip_existing_files = None
 
-            if result.returncode != 0:
+            if core.rip_failed(result.returncode, output):
                 print(f"❌ Failed to rip Title {title}.")
-                stderr_snippet = result.stderr.strip()[-500:] if result.stderr else ""
-                if stderr_snippet:
-                    print(f"   makemkvcon: {stderr_snippet}")
+                details = core.error_text(output) or (result.stderr or "").strip()[-500:]
+                if details:
+                    print(f"   makemkvcon: {details}")
                 new_files = set(save_path.glob("*.mkv")) - existing_files
                 for f in new_files:
                     f.unlink(missing_ok=True)
@@ -151,12 +136,9 @@ def rip_titles(
             if len(new_files) == 1:
                 new_file = new_files.pop()
                 if is_movie:
-                    if year:
-                        new_filename = f"{movie_name} ({year}).mkv"
-                    else:
-                        new_filename = f"{movie_name}.mkv"
+                    new_filename = core.movie_filename(movie_name, year)
                 else:
-                    new_filename = f"{series_name} - S{season}E{current_ep:02d}.mkv"
+                    new_filename = core.episode_filename(series_name, season, current_ep)
                 target = save_path / new_filename
                 if target.exists():
                     print(
@@ -177,13 +159,11 @@ def rip_titles(
                     f"❌ Error: Makemkvcon reported success, but no new MKV file was found for Title {title}."
                 )
 
-        eject_result = subprocess.run(
-            ["eject"], capture_output=True, text=True
-        )
-        if eject_result.returncode != 0:
-            print(
-                f"⚠️ Could not eject disc: {eject_result.stderr.strip()}"
-            )
+        eject_command = core.eject_command(device, output)
+        if eject_command:
+            eject_result = subprocess.run(eject_command, capture_output=True, text=True)
+            if eject_result.returncode != 0:
+                print(f"⚠️ Could not eject disc: {eject_result.stderr.strip()}")
         BASE_DIR = Path(__file__).resolve().parent
         bell_path = BASE_DIR / "ressources" / "bell.mp3"
 
@@ -200,24 +180,30 @@ def wait_for_disc(device: str = "disc:0", timeout: int = 120, interval: int = 3)
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         result = subprocess.run(
-            ["makemkvcon", "-r", "info", device],
+            ["makemkvcon", "-r", "info", core.makemkv_source(device)],
             capture_output=True, text=True,
         )
-        if result.returncode == 0:
+        if not core.scan_failed(result.returncode, result.stdout):
             return True
         time.sleep(interval)
     print("❌ Timed out waiting for disc.")
     return False
 
 
-def main():
-    if not shutil.which("makemkvcon"):
-        print("Error: 'makemkvcon' not found in PATH. Please install MakeMKV.")
-        sys.exit(1)
-    if not shutil.which("eject"):
-        print("Error: 'eject' not found in PATH.")
-        sys.exit(1)
+def run_gui(device: str | None) -> None:
+    if not any(
+        os.environ.get(name)
+        for name in ("WAYLAND_DISPLAY", "DISPLAY", "QT_QPA_PLATFORM")
+    ):
+        print("Error: No display found for the GUI. Run 'dvd-ripper -h' for CLI usage.")
+        sys.exit(2)
 
+    from dvd_ripper.gui import run  # Qt is slow to load and not needed by the CLI
+
+    sys.exit(run(device))
+
+
+def run_cli():
     # Set up the argument parser with a custom usage string
     parser = argparse.ArgumentParser(
         prog="dvd_ripper",
@@ -244,7 +230,7 @@ def main():
     parser.add_argument("-M", "--movie-name", dest="movie_name", help="Movie Name")
     parser.add_argument("-y", "--year", dest="year", type=int, help="Movie Year (optional)")
     parser.add_argument(
-        "-D", "--device", dest="device", default="disc:0",
+        "-D", "--device", dest="device",
         help="MakeMKV device spec (e.g. disc:0, disc:1, /dev/sr0). Default: disc:0",
     )
     parser.add_argument(
@@ -262,6 +248,23 @@ def main():
         parser.print_usage()
         sys.exit(2)
 
+    # Without anything to rip, open the GUI
+    if args.start_episode == 1 and all(
+        value is None or value is False
+        for name, value in vars(args).items()
+        if name not in ("device", "start_episode")
+    ):
+        run_gui(args.device)
+
+    if not shutil.which("makemkvcon"):
+        print("Error: 'makemkvcon' not found in PATH. Please install MakeMKV.")
+        sys.exit(1)
+    if not shutil.which("eject"):
+        print("Error: 'eject' not found in PATH.")
+        sys.exit(1)
+
+    args.device = args.device or "disc:0"
+
     # Validate mutual exclusivity between TV and Movie modes
     tv_mode = args.series_name or args.season or args.total_discs
     movie_mode = args.is_movie or args.movie_name
@@ -272,7 +275,7 @@ def main():
         sys.exit(2)
 
     # Validate TV mode requirements
-    if tv_mode:
+    if not movie_mode:
         if not args.series_name or args.season is None or not args.total_discs:
             print(
                 "Error: TV mode requires -S (Series Name), -s (Season), and -d (Total Discs)."
@@ -360,9 +363,9 @@ def main():
         print(f"Ripping complete for {args.series_name} Season {args.season}!")
 
 
-if __name__ == "__main__":
+def main():
     try:
-        main()
+        run_cli()
     except KeyboardInterrupt:
         if _rip_save_path is not None and _rip_existing_files is not None:
             current_files = set(_rip_save_path.glob("*.mkv"))
@@ -372,3 +375,7 @@ if __name__ == "__main__":
             print(f"\n\nRipping cancelled. Removed {len(partial_files)} partial file(s).")
         else:
             print("\n\nRipping cancelled.")
+
+
+if __name__ == "__main__":
+    main()
