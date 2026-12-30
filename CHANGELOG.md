@@ -13,4 +13,6 @@
 
 ### Bug Fixes
 
+* command line: rip the titles that were scanned; discs with short extras could yield the wrong title before ([703cc42](https://github.com/exaucersk/dvd-ripper/commit/703cc420eb7b6600e40bc480d601e35816f57b2b))
+* command line: detect failed scans and rips, require 9 GB per disc instead of per episode, eject the selected drive, and remove partial files on Ctrl+C ([703cc42](https://github.com/exaucersk/dvd-ripper/commit/703cc420eb7b6600e40bc480d601e35816f57b2b))
 * keep episode numbers fixed when a rip fails ([5f66d40](https://github.com/exaucersk/dvd-ripper/commit/5f66d40a263ca54184df5036a2b540d32c0ddfc3))
