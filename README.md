@@ -1,6 +1,8 @@
 dvd-ripper
 ==========
 
+[![CI](https://github.com/exaucersk/dvd-ripper/actions/workflows/ci.yml/badge.svg)](https://github.com/exaucersk/dvd-ripper/actions/workflows/ci.yml)
+
 Small utility to batch-rip DVD discs (MakeMKV) and name output files as TV show episodes or movies. Use it through its desktop window or from the command line.
 
 Summary
@@ -11,7 +13,8 @@ This tool automates ripping of DVD discs using MakeMKV's command-line tool `make
 Requirements
 ------------
 
-- Python 3.14+
+- Linux
+- Python 3.14+ (uv downloads it if needed)
 - MakeMKV (provides the `makemkvcon` CLI)
 - `eject`
 - mpv (optional, for previewing titles in the GUI; copy-protected DVDs also need libdvdcss)
@@ -30,16 +33,22 @@ Installation
 
 3. Install the application globally on your machine using `uv`:
 
-   **From this directory:**
+   **From a release (recommended):** Open the [latest release](https://github.com/exaucersk/dvd-ripper/releases/latest) and run the install command shown there. Or download the `.whl` file and install it:
 
    ```bash
-   uv tool install .
+   uv tool install ./dvd_ripper-*.whl
    ```
 
-   **Or directly from GitHub:**
+   **The current development version:**
 
    ```bash
    uv tool install git+https://github.com/exaucersk/dvd-ripper.git
+   ```
+
+   **From a local copy of this repository:**
+
+   ```bash
+   uv tool install .
    ```
 
 This will automatically create an isolated environment and place the `dvd-ripper` command in your PATH.
@@ -139,7 +148,15 @@ This project is licensed under the MIT License — see the LICENSE file for deta
 Contributing
 ------------
 
-Open an issue or edit the repository and submit a PR. Small improvements to make the tool safer (configurable output path for the command line, better error handling) are recommended.
+Open an issue or submit a PR. Every PR must pass the tests and the dependency audit before it can be merged into `main`. Run the tests locally with:
+
+```bash
+uv run pytest tests
+```
+
+The tests simulate MakeMKV, so they need neither a drive nor a disc.
+
+Releases are created by [release-please](https://github.com/googleapis/release-please). Start commit messages with `fix:` or `feat:` ([Conventional Commits](https://www.conventionalcommits.org/)). They determine the next version and the changelog, which are collected in a release PR. Merging that PR publishes the release with the package attached.
 
 TODO: Allow Choosing Optical Drive
 ---------------------------------
