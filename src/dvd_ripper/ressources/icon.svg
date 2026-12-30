@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="disc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7cc4ff"/>
+      <stop offset="1" stop-color="#2f6fe4"/>
+    </linearGradient>
+  </defs>
+  <!-- Disc -->
+  <circle cx="58" cy="58" r="54" fill="url(#disc)"/>
+  <!-- Light reflections -->
+  <path d="M58 58 20 20A54 54 0 0 1 44 6Z" fill="#fff" fill-opacity=".45"/>
+  <path d="M58 58 96 96A54 54 0 0 1 72 110Z" fill="#fff" fill-opacity=".25"/>
+  <!-- Hub and hole -->
+  <circle cx="58" cy="58" r="20" fill="#e8f3ff"/>
+  <circle cx="58" cy="58" r="9" fill="#1b3f8f"/>
+  <!-- Save badge -->
+  <circle cx="94" cy="94" r="31" fill="#ff8a1f" stroke="#fff" stroke-width="5"/>
+  <path d="M94 76v30M81 95l13 13 13-13" fill="none" stroke="#fff" stroke-width="9"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -117,6 +117,7 @@ Project files
 - src/dvd_ripper/main.py — command line, opens the GUI when started without arguments
 - pyproject.toml — project metadata and dependency declaration
 - src/dvd_ripper/ressources/bell.mp3 — notification sound played after ripping a disc
+- src/dvd_ripper/ressources/icon.svg — application icon
 - tests/ — automated tests with a simulated `makemkvcon`; run them with `uv run pytest tests`
 
 License

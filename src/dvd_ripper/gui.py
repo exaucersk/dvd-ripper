@@ -17,7 +17,7 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QBrush, QColor, QFont, QPalette
+from PySide6.QtGui import QBrush, QColor, QFont, QIcon, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -51,7 +51,9 @@ from dvd_ripper.core import Row
 SCAN_MIN_SECONDS = 60
 POLL_INTERVAL_MS = 2000
 DEFAULT_OUTPUT = Path.home() / "Videos"
-BELL = Path(__file__).resolve().parent / "ressources" / "bell.mp3"
+RESOURCES = Path(__file__).resolve().parent / "ressources"
+BELL = RESOURCES / "bell.mp3"
+ICON = RESOURCES / "icon.svg"
 
 CHECK, EPISODE, NAME, LENGTH, SIZE, CHAPTERS, AUDIO, SUBTITLES, STATUS = range(9)
 HEADERS = [
@@ -986,11 +988,20 @@ class MainWindow(QMainWindow):
         event.accept()
 
 
+def app_icon() -> QIcon:
+    """Load the icon in fixed sizes, which Wayland needs to pass it on."""
+    source, icon = QIcon(str(ICON)), QIcon()
+    for size in (16, 22, 32, 48, 64, 128, 256):
+        icon.addPixmap(source.pixmap(size, size))
+    return icon
+
+
 def run(device: str | None = None) -> int:
     app = QApplication([])
     app.setApplicationName("dvd-ripper")
     app.setApplicationDisplayName("DVD Ripper")
     app.setDesktopFileName("dvd-ripper")
+    app.setWindowIcon(app_icon())
     window = MainWindow(device)
     window.show()
     return app.exec()

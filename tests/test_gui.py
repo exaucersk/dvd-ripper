@@ -197,3 +197,9 @@ def test_not_enough_space(make_window, monkeypatch):
     window.series.setText("Show")
     assert "Not enough space" in window.hint.text()
     assert not window.rip_button.isEnabled()
+
+
+def test_app_icon_is_loaded(app):
+    icon = gui.app_icon()
+    assert len(icon.availableSizes()) == 7
+    assert not icon.pixmap(32, 32).toImage().allGray()
