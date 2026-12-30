@@ -11,6 +11,7 @@ from dvd_ripper import core, gui
 
 
 taskbar: list[int | None] = []  # what the taskbar icon was told to show
+sounds: list[Path] = []  # what was played
 
 
 @pytest.fixture(scope="session")
@@ -20,7 +21,10 @@ def app():
 
 @pytest.fixture
 def make_window(app, tools, tmp_path, monkeypatch):
-    monkeypatch.setattr(gui, "playsound", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        gui, "playsound", lambda sound, **kwargs: sounds.append(Path(sound))
+    )
+    sounds.clear()
     monkeypatch.setattr(
         gui.TaskbarProgress, "_send", lambda self, percent: taskbar.append(percent)
     )
@@ -91,6 +95,7 @@ def test_rip_episodes(make_window, tmp_path):
     assert not list((tmp_path / "out/Show/01").glob(".*"))
     assert taskbar[0] == 0 and taskbar[-2:] == [100, None]
     assert taskbar[:-1] == sorted(taskbar[:-1])
+    assert len(sounds) == 1 and sounds[0].is_file()
     assert not window.rip_button.isEnabled()
 
 
@@ -101,6 +106,7 @@ def test_failed_title_can_be_retried(make_window, tmp_path, monkeypatch):
     rip(window)
     assert results(window)[2:] == ["done", "failed", "done"]
     assert "Kratzer" in window.log
+    assert len(sounds) == 1  # the user should come back and look
     assert not (tmp_path / "eject.log").exists()
     assert "Show/01/Show - S01E02.mkv" not in files(tmp_path)
 
@@ -174,6 +180,7 @@ def test_cancel_removes_partial_file(make_window, tmp_path, monkeypatch):
     assert files(tmp_path) == {}
     assert results(window)[2:] == ["cancelled"] * 3
     assert taskbar[-1] is None
+    assert not sounds
 
 
 def test_movie(make_window, tmp_path):
