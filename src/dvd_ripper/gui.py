@@ -17,6 +17,7 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
+from PySide6.QtDBus import QDBusConnection, QDBusMessage
 from PySide6.QtGui import QBrush, QColor, QFont, QIcon, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -273,6 +274,38 @@ class DriveMonitor(QObject):
             pass
 
 
+class TaskbarProgress:
+    """Shows progress on the taskbar icon.
+
+    KDE Plasma and some other desktops listen for this D-Bus signal and match it
+    to the window through dvd-ripper.desktop. Elsewhere it has no effect.
+    """
+
+    def __init__(self) -> None:
+        self._percent: int | None = None
+
+    def show(self, fraction: float) -> None:
+        self._send(max(0, min(100, int(fraction * 100))))
+
+    def hide(self) -> None:
+        self._send(None)
+
+    def _send(self, percent: int | None) -> None:
+        if percent == self._percent:
+            return
+        self._percent = percent
+        message = QDBusMessage.createSignal(
+            "/com/canonical/Unity/LauncherEntry",
+            "com.canonical.Unity.LauncherEntry",
+            "Update",
+        )
+        message.setArguments([
+            "application://dvd-ripper.desktop",
+            {"progress": (percent or 0) / 100, "progress-visible": percent is not None},
+        ])
+        QDBusConnection.sessionBus().send(message)
+
+
 class TitleModel(QAbstractTableModel):
     edited = Signal()
 
@@ -432,6 +465,7 @@ class MainWindow(QMainWindow):
         self.preview.finished.connect(self._preview_finished)
         self.eject_process = QProcess(self)
         self.eject_process.finished.connect(self._eject_finished)
+        self.taskbar = TaskbarProgress()
         self.monitor = DriveMonitor(self)
         self.monitor.status.connect(self._drive_status)
 
@@ -816,8 +850,8 @@ class MainWindow(QMainWindow):
         self.log = ""
         self.log_button.hide()
         self.progress.setMaximum(1000)
-        self.progress.setValue(0)
         self.progress.show()
+        self._set_progress(0)
         self._update_controls()
         self._rip_next()
 
@@ -844,11 +878,15 @@ class MainWindow(QMainWindow):
             )
         )
 
+    def _set_progress(self, fraction: float) -> None:
+        self.progress.setValue(int(1000 * fraction))
+        self.taskbar.show(fraction)
+
     def _show_progress(self, fraction: float) -> None:
         if self.busy != "rip" or not self.current:
             return
         done = self.done_bytes + fraction * self.current.title.size
-        self.progress.setValue(int(1000 * done / self.total_bytes))
+        self._set_progress(done / self.total_bytes)
         self.hint.setText(f"{self.current.target.name}: {fraction:.0%}")
 
     def _title_finished(self, code: int, output: str) -> None:
@@ -870,7 +908,7 @@ class MainWindow(QMainWindow):
         if row.result == "failed":
             self.log += f"Title {row.title.id} ({row.target.name})\n{output}\n\n"
         self.done_bytes += row.title.size
-        self.progress.setValue(int(1000 * self.done_bytes / self.total_bytes))
+        self._set_progress(self.done_bytes / self.total_bytes)
         if self.cancelled:
             for waiting in self.queue:
                 waiting.result = "cancelled"
@@ -885,6 +923,7 @@ class MainWindow(QMainWindow):
     def _rip_done(self) -> None:
         self.busy = ""
         self.progress.hide()
+        self.taskbar.hide()
         rows = self.model.rows
         done = sum(row.result == "done" for row in rows)
         failed = sum(row.result == "failed" for row in rows)
@@ -979,6 +1018,7 @@ class MainWindow(QMainWindow):
                 event.ignore()
                 return
         self.monitor.stop()
+        self.taskbar.hide()
         if self.makemkv.running:
             self.makemkv.stop_and_wait()
         self._remove_work_folder()

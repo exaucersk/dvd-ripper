@@ -66,6 +66,7 @@ Run `dvd-ripper` without arguments. To choose the source yourself, add only `-D`
 
 - Episodes that already exist are skipped (shown with a dash in the checkbox) and keep their number, even if their episode title differs.
 - If a title fails, the others continue and the disc stays in the drive. Click **Rip** again to retry only the failed ones. You can also take the disc out to clean it first.
+- On KDE Plasma, the taskbar icon shows the overall progress. This needs the menu entry from step 4 of the installation.
 - With an episode title, files are named `{Series} - S{season}E{episode:02d} - {Episode title}.mkv`.
 - The output folder, the length limits for the preselection, and the drive are remembered. These settings only affect the GUI.
 

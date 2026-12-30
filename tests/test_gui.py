@@ -9,6 +9,9 @@ from PySide6.QtWidgets import QApplication
 from dvd_ripper import core, gui
 
 
+taskbar: list[int | None] = []  # what the taskbar icon was told to show
+
+
 @pytest.fixture(scope="session")
 def app():
     return QApplication.instance() or QApplication([])
@@ -24,6 +27,8 @@ def make_window(app, tmp_path, monkeypatch):
     eject.chmod(0o755)
     monkeypatch.setenv("PATH", str(tools), prepend=":")
     monkeypatch.setattr(gui, "playsound", lambda *args, **kwargs: None)
+    monkeypatch.setattr(gui.TaskbarProgress, "_send", lambda self, percent: taskbar.append(percent))
+    taskbar.clear()
     monkeypatch.setattr(core, "list_drives", lambda: [])
     monkeypatch.setattr(core, "drive_status", lambda device: core.DRIVE_DISC_OK)
     QSettings.setPath(
@@ -87,6 +92,8 @@ def test_rip_episodes(make_window, tmp_path):
         "Show/01/Show - S01E03.mkv": "source 5",
     }
     assert not list((tmp_path / "out/Show/01").glob(".*"))
+    assert taskbar[0] == 0 and taskbar[-2:] == [100, None]
+    assert taskbar[:-1] == sorted(taskbar[:-1])
     assert not window.rip_button.isEnabled()
 
 
@@ -169,6 +176,7 @@ def test_cancel_removes_partial_file(make_window, tmp_path, monkeypatch):
     wait(lambda: not window.busy)
     assert files(tmp_path) == {}
     assert results(window)[2:] == ["cancelled"] * 3
+    assert taskbar[-1] is None
 
 
 def test_movie(make_window, tmp_path):
