@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/exaucersk/dvd-ripper/compare/v0.3.1...v0.4.0) (2026-12-30)
+
+
+### Features
+
+* provide an AppImage that needs neither Python nor uv ([#20](https://github.com/exaucersk/dvd-ripper/issues/20)) ([8a5f44d](https://github.com/exaucersk/dvd-ripper/commit/8a5f44dcd210c6d70b53c24d64ea3a260006f6d1))
+
 ## [0.3.1](https://github.com/exaucersk/dvd-ripper/compare/v0.3.0...v0.3.1) (2026-12-30)
 
 
