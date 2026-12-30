@@ -15,7 +15,10 @@ classifiers = [
   "Development Status :: 3 - Alpha",
   "Programming Language :: Python",
 ]
-dependencies = ["playsound3>=3.3.1"]
+dependencies = [
+    "playsound3>=3.3.1",
+    "pyside6-essentials>=6.10.1",
+]
 
 [project.scripts]
 dvd-ripper = "dvd_ripper.main:main"
@@ -25,3 +28,9 @@ packages = ["src/dvd_ripper"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src/dvd_ripper"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+]
