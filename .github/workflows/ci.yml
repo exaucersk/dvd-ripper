@@ -49,3 +49,28 @@ jobs:
         run: |
           uv export --locked --all-groups --no-emit-project --quiet --output-file requirements.txt
           uvx pip-audit@2.10.0 --requirement requirements.txt --require-hashes --disable-pip
+
+  # GitHub ignores the checks of manually started runs in pull requests, so the
+  # results for release pull requests are reported as commit statuses as well.
+  report:
+    needs: [test, audit]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TEST: ${{ needs.test.result }}
+      AUDIT: ${{ needs.audit.result }}
+    steps:
+      - run: |
+          report() {
+            state=failure
+            if [ "$2" = success ]; then state=success; fi
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+              -f context="$1" -f state="$state" -f target_url="$RUN_URL"
+          }
+          report test "$TEST"
+          report audit "$AUDIT"
